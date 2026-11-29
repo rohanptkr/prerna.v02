@@ -117,12 +117,12 @@
         <div class="carousel-viewport">
           <button type="button" class="carousel-arrow carousel-arrow-left" id="gallery-prev" aria-label="Previous slide">&#10094;</button>
           <div class="carousel-track" id="gallery-track" tabindex="0" aria-label="Photo and video gallery, scroll horizontally">
-            <div class="carousel-slide"><div class="art-frame" role="img" aria-label="Photo of the reading hall"><img src="{{ url_for('static', filename='img/gallery-1.jpg') }}" alt="Wide view of the reading hall with rows of booths" loading="lazy"></div><p class="carousel-caption">Reading hall, full view</p></div>
-            <div class="carousel-slide"><div class="art-frame" role="img" aria-label="Video thumbnail of booth partitions"><img src="{{ url_for('static', filename='img/gallery-2-video.jpg') }}" alt="Booth partitions with reserved seat tags" loading="lazy"><span class="video-badge">&#9654; Video</span></div><p class="carousel-caption">Booth partitions, walkthrough</p></div>
-            <div class="carousel-slide"><div class="art-frame" role="img" aria-label="Photo of shelf-side seating"><img src="{{ url_for('static', filename='img/gallery-3.jpg') }}" alt="Row of booths with a shelf and chairs" loading="lazy"></div><p class="carousel-caption">Shelf-side seating</p></div>
-            <div class="carousel-slide"><div class="art-frame" role="img" aria-label="Photo of the attendance and notice board"><img src="{{ url_for('static', filename='img/gallery-4.jpg') }}" alt="Notice board used for attendance and seat tracking" loading="lazy"></div><p class="carousel-caption">Organized &amp; tracked</p></div>
-            <div class="carousel-slide"><div class="art-frame" role="img" aria-label="Video thumbnail of the walkway between booths"><img src="{{ url_for('static', filename='img/gallery-5-video.jpg') }}" alt="Aisle between rows of booths" loading="lazy"><span class="video-badge">&#9654; Video</span></div><p class="carousel-caption">Walking through the aisles</p></div>
-            <div class="carousel-slide"><div class="art-frame" role="img" aria-label="Photo of a personal desk with a lamp"><img src="{{ url_for('static', filename='img/gallery-6.jpg') }}" alt="Individual booth with a reading lamp and power socket" loading="lazy"></div><p class="carousel-caption">Personal desk with lamp</p></div>
+            <div class="carousel-slide"><div class="art-frame" role="img" aria-label="Photo of the reading hall"><img src="{{ url_for('static', filename='img/gallery-1.jpg') }}" alt="Wide view of the reading hall with rows of booths" loading="lazy"></div></div>
+            <div class="carousel-slide"><div class="art-frame" role="img" aria-label="Video thumbnail of booth partitions"><img src="{{ url_for('static', filename='img/gallery-2-video.jpg') }}" alt="Booth partitions with reserved seat tags" loading="lazy"><span class="video-badge">&#9654; Video</span></div></div>
+            <div class="carousel-slide"><div class="art-frame" role="img" aria-label="Photo of shelf-side seating"><img src="{{ url_for('static', filename='img/gallery-3.jpg') }}" alt="Row of booths with a shelf and chairs" loading="lazy"></div></div>
+            <div class="carousel-slide"><div class="art-frame" role="img" aria-label="Photo of the attendance and notice board"><img src="{{ url_for('static', filename='img/gallery-4.jpg') }}" alt="Notice board used for attendance and seat tracking" loading="lazy"></div></div>
+            <div class="carousel-slide"><div class="art-frame" role="img" aria-label="Video thumbnail of the walkway between booths"><img src="{{ url_for('static', filename='img/gallery-5-video.jpg') }}" alt="Aisle between rows of booths" loading="lazy"><span class="video-badge">&#9654; Video</span></div></div>
+            <div class="carousel-slide"><div class="art-frame" role="img" aria-label="Photo of a personal desk with a lamp"><img src="{{ url_for('static', filename='img/gallery-6.jpg') }}" alt="Individual booth with a reading lamp and power socket" loading="lazy"></div></div>
           </div>
           <button type="button" class="carousel-arrow carousel-arrow-right" id="gallery-next" aria-label="Next slide">&#10095;</button>
         </div>
@@ -292,6 +292,34 @@
       </div>
     </div>
   </section>
+
+  <div class="chatbot" id="chatbot-widget" aria-live="polite">
+    <button class="chatbot__toggle" id="chatbot-toggle" type="button" aria-expanded="false" aria-controls="chatbot-panel">
+      Ask Prerna Ai
+    </button>
+
+    <section class="chatbot__panel" id="chatbot-panel" hidden>
+      <header class="chatbot__header">
+        <h3>Prerna Assistant</h3>
+        <button class="chatbot__close" id="chatbot-close" type="button" aria-label="Close chat">x</button>
+      </header>
+
+      <div class="chatbot__messages" id="chatbot-messages">
+        <p class="chatbot__message chatbot__message--bot">Hi, I can help with timings, location, seat reservation, amenities, and fees.</p>
+      </div>
+
+      <div class="chatbot__chips" id="chatbot-chips">
+        <button type="button" data-question="What are your timings?">Timings</button>
+        <button type="button" data-question="Where is Prerna located?">Location</button>
+        <button type="button" data-question="How can I reserve a seat?">Reserve Seat</button>
+      </div>
+
+      <form class="chatbot__form" id="chatbot-form">
+        <input id="chatbot-input" type="text" name="message" placeholder="Type your question..." autocomplete="off" maxlength="300" required>
+        <button type="submit" id="chatbot-send">Send</button>
+      </form>
+    </section>
+  </div>
 </main>
 
 <footer class="site-footer">

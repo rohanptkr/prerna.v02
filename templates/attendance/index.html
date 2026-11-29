@@ -22,6 +22,7 @@
     <option value="Deleted" {% if status_filter=='Deleted' %}selected{% endif %}>Deleted</option>
   </select>
   <button class="btn btn-primary px-3" type="submit">Search</button>
+  <a href="{{ url_for('attendance.index') }}" class="btn btn-outline-secondary">Reset</a>
   <a href="{{ url_for('attendance.index', q=search, lab=lab_filter, status=status_filter) }}" class="btn btn-outline-secondary">Today</a>
   {% if current_user.is_authenticated and current_user.has_privilege('attendance.view') %}
   <div class="btn-group">
@@ -74,7 +75,14 @@
         {% endif %}
       </td>
       <td>
-        {% if record.member and record.member.membership_end_date %}
+        {% if record.member and record.member.membership_status == 'Inactive' %}
+          <span class="badge bg-dark">Inactive</span>
+        {% elif record.member and record.member.membership_status == 'Deleted' %}
+          <span class="badge bg-secondary">Deleted</span>
+        {% elif record.member and record.member.membership_status == 'Expired' and record.member.membership_end_date %}
+          {% set days_to_expiry = (record.member.membership_end_date - today_ist).days %}
+          <span class="badge bg-danger">Expired {{ -days_to_expiry }} days ago</span>
+        {% elif record.member and record.member.membership_end_date %}
           {% set days_to_expiry = (record.member.membership_end_date - today_ist).days %}
           {% if days_to_expiry > 0 %}
             <span class="badge bg-warning text-dark">{{ days_to_expiry }} days remaining</span>
@@ -103,7 +111,7 @@
       </td>
       <td>
         {% if record.seat_label %}
-          <span class="badge bg-info text-dark">{{ record.seat_label }}</span>
+          <span class="badge {% if seat_mismatch_by_record_id.get(record.id) %}bg-danger{% else %}bg-info text-dark{% endif %}">{{ record.seat_label }}</span>
         {% else %}
           <span class="text-muted">—</span>
         {% endif %}

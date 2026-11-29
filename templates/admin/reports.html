@@ -66,4 +66,217 @@
     </tbody>
   </table>
 </div>
+
+{% if current_user.is_admin and membership_month_report %}
+<div class="card shadow-sm mt-4">
+  <div class="card-header bg-light d-flex justify-content-between align-items-center flex-wrap gap-2">
+    <div>
+      <h5 class="mb-1">Renewal Request Month Analysis</h5>
+      <small class="text-muted">Shows renewal requests and new admissions raised in the selected month using month-wise configured pricing rules.</small>
+    </div>
+    <div class="d-flex gap-2">
+      <button class="btn btn-outline-primary btn-sm" type="button" data-bs-toggle="collapse" data-bs-target="#reportPricingEditor" aria-expanded="false" aria-controls="reportPricingEditor">
+        <i class="fas fa-pen me-1"></i> Edit Pricing
+      </button>
+      <a
+        class="btn btn-outline-success btn-sm"
+        href="{{ url_for('admin.export_membership_month_report', report_month=membership_month_report.month, report_year=membership_month_report.year, report_lab=report_lab_filter, report_seat_type=report_seat_filter) }}"
+      >
+        <i class="fas fa-download me-1"></i> Export CSV
+      </a>
+    </div>
+  </div>
+  <div class="card-body">
+    <form method="get" class="row g-2 align-items-end mb-4">
+      <div class="col-lg-2 col-md-3 col-sm-6">
+        <label class="form-label">Month</label>
+        <select name="report_month" class="form-select">
+          {% for month_value, month_label in [
+            (1, 'January'), (2, 'February'), (3, 'March'), (4, 'April'), (5, 'May'), (6, 'June'),
+            (7, 'July'), (8, 'August'), (9, 'September'), (10, 'October'), (11, 'November'), (12, 'December')
+          ] %}
+          <option value="{{ month_value }}" {% if membership_month_report.month == month_value %}selected{% endif %}>{{ month_label }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-lg-2 col-md-3 col-sm-6">
+        <label class="form-label">Year</label>
+        <input type="number" min="2000" max="2100" name="report_year" class="form-control" value="{{ membership_month_report.year }}">
+      </div>
+      <div class="col-lg-2 col-md-3 col-sm-6">
+        <label class="form-label">Lab</label>
+        <select name="report_lab" class="form-select">
+          <option value="all" {% if report_lab_filter == 'all' %}selected{% endif %}>All Labs</option>
+          <option value="Lab 1" {% if report_lab_filter == 'Lab 1' %}selected{% endif %}>Lab 1</option>
+          <option value="Lab 2" {% if report_lab_filter == 'Lab 2' %}selected{% endif %}>Lab 2</option>
+        </select>
+      </div>
+      <div class="col-lg-2 col-md-3 col-sm-6">
+        <label class="form-label">Seat Status</label>
+        <select name="report_seat_type" class="form-select">
+          <option value="all" {% if report_seat_filter == 'all' %}selected{% endif %}>All</option>
+          <option value="reserved" {% if report_seat_filter == 'reserved' %}selected{% endif %}>Reserved</option>
+          <option value="unreserved" {% if report_seat_filter == 'unreserved' %}selected{% endif %}>Unreserved</option>
+        </select>
+      </div>
+      <div class="col-lg-4 col-md-12 d-flex justify-content-end gap-2">
+        <button type="submit" class="btn btn-primary btn-sm px-4">Search</button>
+        <a href="{{ url_for('admin.reports') }}" class="btn btn-outline-secondary btn-sm px-4">Reset</a>
+      </div>
+    </form>
+
+    <div class="mb-3 text-muted small">
+      Showing renewal requests and new admissions raised between {{ membership_month_report.month_start.strftime('%d %b %Y') }} and {{ membership_month_report.month_end.strftime('%d %b %Y') }}.
+    </div>
+
+    <div class="alert alert-info py-2 px-3 mb-3 small">
+      <strong>Pricing Rules (for selected month):</strong>
+      Lab 2 = {{ membership_month_report.category_totals.lab2.monthly_fee | inr }}/month,
+      Lab 1 Reserved = {{ membership_month_report.category_totals.lab1_reserved.monthly_fee | inr }}/month,
+      Lab 1 Unreserved = {{ membership_month_report.category_totals.lab1_unreserved.monthly_fee | inr }}/month.
+    </div>
+
+    <div class="collapse mb-4" id="reportPricingEditor">
+      <div class="border rounded p-3 bg-light">
+        <h6 class="mb-3">Update Pricing (Effective From Month)</h6>
+        <form method="post" action="{{ url_for('admin.update_membership_report_pricing') }}" class="row g-2 align-items-end">
+          <input type="hidden" name="report_lab" value="{{ report_lab_filter }}">
+          <input type="hidden" name="report_seat_type" value="{{ report_seat_filter }}">
+          <div class="col-lg-2 col-md-3 col-sm-6">
+            <label class="form-label">Effective Month</label>
+            <select name="effective_month" class="form-select" required>
+              {% for month_value, month_label in [
+                (1, 'January'), (2, 'February'), (3, 'March'), (4, 'April'), (5, 'May'), (6, 'June'),
+                (7, 'July'), (8, 'August'), (9, 'September'), (10, 'October'), (11, 'November'), (12, 'December')
+              ] %}
+              <option value="{{ month_value }}" {% if report_month_input|int == month_value %}selected{% endif %}>{{ month_label }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="col-lg-2 col-md-3 col-sm-6">
+            <label class="form-label">Effective Year</label>
+            <input type="number" min="2000" max="2100" name="effective_year" class="form-control" value="{{ report_year_input }}" required>
+          </div>
+          <div class="col-lg-2 col-md-3 col-sm-6">
+            <label class="form-label">Lab 2</label>
+            <input type="number" min="1" step="1" name="rate_lab2" class="form-control" value="{{ membership_month_report.category_totals.lab2.monthly_fee }}" required>
+          </div>
+          <div class="col-lg-3 col-md-3 col-sm-6">
+            <label class="form-label">Lab 1 Reserved</label>
+            <input type="number" min="1" step="1" name="rate_lab1_reserved" class="form-control" value="{{ membership_month_report.category_totals.lab1_reserved.monthly_fee }}" required>
+          </div>
+          <div class="col-lg-3 col-md-4 col-sm-6">
+            <label class="form-label">Lab 1 Unreserved</label>
+            <input type="number" min="1" step="1" name="rate_lab1_unreserved" class="form-control" value="{{ membership_month_report.category_totals.lab1_unreserved.monthly_fee }}" required>
+          </div>
+          <div class="col-12 d-flex justify-content-end">
+            <button type="submit" class="btn btn-primary btn-sm px-4">Save Pricing</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <div class="row g-3 mb-4">
+      <div class="col-md-4">
+        <div class="border rounded bg-light px-3 py-2 h-100">
+          <div class="text-muted small">Total Entries</div>
+          <div class="fs-5 fw-semibold">{{ membership_month_report.request_count }}</div>
+        </div>
+      </div>
+      <div class="col-md-4">
+        <div class="border rounded bg-light px-3 py-2 h-100">
+          <div class="text-muted small">Renew Requests</div>
+          <div class="fs-5 fw-semibold">{{ membership_month_report.renewal_request_count }}</div>
+        </div>
+      </div>
+      <div class="col-md-4">
+        <div class="border rounded bg-light px-3 py-2 h-100">
+          <div class="text-muted small">New Admissions</div>
+          <div class="fs-5 fw-semibold">{{ membership_month_report.new_admission_count }}</div>
+        </div>
+      </div>
+      <div class="col-md-4">
+        <div class="border rounded bg-light px-3 py-2 h-100">
+          <div class="text-muted small">Estimated Amount</div>
+          <div class="fs-5 fw-semibold">{{ membership_month_report.total_estimated_amount | inr }}</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="table-responsive mb-4">
+      <table class="table table-sm table-bordered bg-white align-middle mb-0">
+        <thead class="table-light">
+          <tr>
+            <th>Category</th>
+            <th>Monthly Rate</th>
+            <th>Effective From</th>
+            <th>Entries</th>
+            <th>Estimated Amount</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for _key, category in membership_month_report.category_totals.items() %}
+          <tr>
+            <td>{{ category.label }}</td>
+            <td>{{ category.monthly_fee | inr }}</td>
+            <td>{{ category.effective_month_label }}</td>
+            <td>{{ category.count }}</td>
+            <td>{{ category.estimated_amount | inr }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+
+    <div class="table-responsive">
+      <table class="table table-bordered table-hover bg-white align-middle mb-0">
+        <thead class="table-light">
+          <tr>
+            <th>Sr No</th>
+            <th>Type</th>
+            <th>Reference ID</th>
+            <th>Event At</th>
+            <th>Member Code</th>
+            <th>Name</th>
+            <th>Phone</th>
+            <th>Lab</th>
+            <th>Reserved Seat</th>
+            <th>Requested Seat</th>
+            <th>Category</th>
+            <th>Rate</th>
+            <th>Duration</th>
+            <th>Status</th>
+            <th>Estimated Amount</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for row in membership_month_report.rows %}
+          <tr>
+            <td>{{ row.sr_no }}</td>
+            <td><span class="badge {% if row.entry_type == 'Renewal' %}bg-warning text-dark{% else %}bg-info text-dark{% endif %}">{{ row.entry_type }}</span></td>
+            <td>{{ row.reference_id }}</td>
+            <td>{{ row.event_at.strftime('%d %b %Y %I:%M %p') if row.event_at else '—' }}</td>
+            <td>{{ row.member.member_code }}</td>
+            <td>{{ row.member.full_name }}</td>
+            <td>{{ row.member.phone }}</td>
+            <td>{{ row.member.lab }}</td>
+            <td>{{ row.reserved_seat }}</td>
+            <td>{{ row.requested_seat }}</td>
+            <td>{{ row.pricing_category }}</td>
+            <td>{{ row.monthly_fee | inr }}</td>
+            <td>{{ row.duration_months }} month{% if row.duration_months != 1 %}s{% endif %}</td>
+            <td><span class="badge {% if row.status == 'Approved' %}bg-success{% elif row.status == 'Rejected' %}bg-danger{% elif row.status == 'Active' %}bg-success{% elif row.status == 'Expired' %}bg-warning text-dark{% elif row.status == 'Inactive' %}bg-dark{% elif row.status == 'Deleted' %}bg-secondary{% else %}bg-warning text-dark{% endif %}">{{ row.status }}</span></td>
+            <td>{{ row.estimated_amount | inr if row.estimated_amount is not none else '—' }}</td>
+          </tr>
+          {% else %}
+          <tr>
+            <td colspan="15" class="text-center text-muted py-4">No renewal requests or new admissions were raised in the selected month.</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endif %}
 {% endblock %}

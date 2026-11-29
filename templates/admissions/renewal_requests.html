@@ -4,8 +4,8 @@
 <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
   <h3 class="mb-0">
     Renewal Requests
-    {% if requests %}
-      <span class="badge bg-danger ms-2">{{ requests|length }} Pending</span>
+    {% if pending_count %}
+      <span class="badge bg-danger ms-2">{{ pending_count }} Pending</span>
     {% endif %}
   </h3>
   <a href="{{ url_for('admissions.index') }}" class="btn btn-outline-secondary">
@@ -13,8 +13,49 @@
   </a>
 </div>
 
+<div class="card shadow-sm mb-3">
+  <div class="card-body">
+    <form method="get" class="row g-3 align-items-end">
+      <div class="col-md-3">
+        <label class="form-label">Month</label>
+        <select name="month" class="form-select">
+          {% for month_value, month_label in [
+            (1, 'January'), (2, 'February'), (3, 'March'), (4, 'April'), (5, 'May'), (6, 'June'),
+            (7, 'July'), (8, 'August'), (9, 'September'), (10, 'October'), (11, 'November'), (12, 'December')
+          ] %}
+          <option value="{{ month_value }}" {% if selected_month == month_value %}selected{% endif %}>{{ month_label }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-md-3">
+        <label class="form-label">Year</label>
+        <input type="number" min="2000" max="2100" name="year" class="form-control" value="{{ selected_year }}">
+      </div>
+      <div class="col-md-3">
+        <label class="form-label">Status</label>
+        <select name="status" class="form-select">
+          <option value="all" {% if selected_status == 'All' %}selected{% endif %}>All</option>
+          <option value="pending" {% if selected_status == 'Pending' %}selected{% endif %}>Pending</option>
+          <option value="approved" {% if selected_status == 'Approved' %}selected{% endif %}>Approved</option>
+          <option value="rejected" {% if selected_status == 'Rejected' %}selected{% endif %}>Rejected</option>
+        </select>
+      </div>
+      <div class="col-md-3 d-flex gap-2">
+        <button type="submit" class="btn btn-primary">Search</button>
+        <a href="{{ url_for('admissions.renewal_requests') }}" class="btn btn-outline-secondary">Reset</a>
+      </div>
+    </form>
+    <div class="text-muted small mt-3">
+      Showing requests raised from {{ month_start.strftime('%d %b %Y') }} to {{ next_month_start.strftime('%d %b %Y') }}{% if selected_status != 'All' %} with status {{ selected_status }}{% endif %}.
+    </div>
+  </div>
+</div>
+
 <form method="post" action="{{ url_for('admissions.bulk_renewal_request_action') }}" id="bulkRenewalForm" class="mb-3">
   <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <input type="hidden" name="month" value="{{ selected_month }}">
+  <input type="hidden" name="year" value="{{ selected_year }}">
+  <input type="hidden" name="status" value="{{ selected_status.lower() }}">
   <div class="d-flex gap-2 flex-wrap">
     <button type="submit" class="btn btn-success" name="bulk_action" value="approve" onclick="return confirmBulkAction('approve')">
       <i class="fas fa-check me-1"></i> Approve Selected
@@ -32,10 +73,12 @@
         <th class="text-center">
           <input type="checkbox" id="selectAllRequests" title="Select all pending renewal requests">
         </th>
+        <th>Sr No</th>
         <th>Requested At</th>
         <th>Member</th>
         <th>Member ID</th>
         <th>Requested By</th>
+        <th>Requested Seat</th>
         <th>Proposed Dates</th>
         <th>Status</th>
         <th>Actions</th>
@@ -45,16 +88,27 @@
       {% for req in requests %}
       <tr>
         <td class="text-center">
-          {% set request_age = (now - req.requested_at).total_seconds() / 3600 %}
-          {% if request_age < 24 %}
+          {% if req.is_new %}
             <span class="badge bg-danger rounded-circle me-1" style="width: 15px; height: 15px; padding: 0; display: inline-flex; align-items: center; justify-content: center;" title="New request - submitted within 24 hours">●</span>
           {% endif %}
+          {% if req.status == 'Pending' %}
           <input type="checkbox" class="request-checkbox" name="request_ids" value="{{ req.id }}" form="bulkRenewalForm">
+          {% else %}
+          <span class="text-muted">—</span>
+          {% endif %}
         </td>
+        <td>{{ loop.index }}</td>
         <td><small>{{ req.requested_at | ist_datetime }}</small></td>
         <td>{{ req.member.full_name if req.member else '—' }}</td>
         <td>{{ req.member.member_code if req.member else '—' }}</td>
         <td>{{ req.requested_by_user.username if req.requested_by_user else '—' }}</td>
+        <td>
+          {% if req.desired_seat_number %}
+            <span class="badge bg-info text-dark">{{ req.desired_seat_number }}</span>
+          {% else %}
+            <small class="text-muted">Not provided</small>
+          {% endif %}
+        </td>
         <td>
           {% if req.proposed_start_date and req.proposed_end_date %}
             <small class="badge bg-info">{{ req.proposed_start_date.strftime('%Y-%m-%d') }} to {{ req.proposed_end_date.strftime('%Y-%m-%d') }}</small>
@@ -62,29 +116,45 @@
             <small class="text-muted">Not customized</small>
           {% endif %}
         </td>
-        <td><span class="badge bg-warning text-dark">{{ req.status }}</span></td>
         <td>
+          <span class="badge {% if req.status == 'Pending' %}bg-warning text-dark{% elif req.status == 'Approved' %}bg-success{% else %}bg-secondary{% endif %}">{{ req.status }}</span>
+        </td>
+        <td>
+          {% if req.status == 'Pending' %}
           <div class="btn-group btn-group-sm" role="group">
-            <a href="{{ url_for('admissions.edit_renewal_request', request_id=req.id) }}" class="btn btn-outline-primary" title="Edit renewal dates before approving">
+            <a href="{{ url_for('admissions.edit_renewal_request', request_id=req.id, month=selected_month, year=selected_year, status=selected_status.lower()) }}" class="btn btn-outline-primary" title="Edit renewal dates before approving">
               <i class="fas fa-edit"></i> Edit
             </a>
-            <form method="post" action="{{ url_for('admissions.approve_renewal_request', request_id=req.id) }}" style="display: inline;" onsubmit="return confirm('Approve this renewal request?\n\nMember: {{ req.member.full_name if req.member else 'Unknown' }}\nDates: {% if req.proposed_start_date and req.proposed_end_date %}{{ req.proposed_start_date.strftime('%Y-%m-%d') }} to {{ req.proposed_end_date.strftime('%Y-%m-%d') }}{% else %}Default calculation{% endif %}');">
+            <form method="post" action="{{ url_for('admissions.approve_renewal_request', request_id=req.id) }}" style="display: inline;" onsubmit="return confirm('Approve this renewal request?\n\nMember: {{ req.member.full_name if req.member else 'Unknown' }}\nSeat: {{ req.desired_seat_number or 'Not provided' }}\nDates: {% if req.proposed_start_date and req.proposed_end_date %}{{ req.proposed_start_date.strftime('%Y-%m-%d') }} to {{ req.proposed_end_date.strftime('%Y-%m-%d') }}{% else %}Default calculation{% endif %}');">
               <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <input type="hidden" name="month" value="{{ selected_month }}">
+              <input type="hidden" name="year" value="{{ selected_year }}">
+              <input type="hidden" name="status" value="{{ selected_status.lower() }}">
               <button type="submit" class="btn btn-outline-success" title="Approve with current dates">
                 <i class="fas fa-check"></i> Approve
               </button>
             </form>
             <form method="post" action="{{ url_for('admissions.reject_renewal_request', request_id=req.id) }}" style="display: inline;" onsubmit="return confirm('Reject this renewal request?\n\nMember: {{ req.member.full_name if req.member else 'Unknown' }}\n\nThis will mark the request as rejected but will not affect current membership.');">
               <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <input type="hidden" name="month" value="{{ selected_month }}">
+              <input type="hidden" name="year" value="{{ selected_year }}">
+              <input type="hidden" name="status" value="{{ selected_status.lower() }}">
               <button type="submit" class="btn btn-outline-danger" title="Reject this renewal request">
                 <i class="fas fa-times"></i> Reject
               </button>
             </form>
           </div>
+          {% elif req.status == 'Approved' %}
+          <a href="{{ url_for('admissions.edit_renewal_request', request_id=req.id, month=selected_month, year=selected_year, status=selected_status.lower()) }}" class="btn btn-sm btn-outline-primary" title="Adjust dates after approval">
+            <i class="fas fa-pen"></i> Adjust Dates
+          </a>
+          {% else %}
+          <span class="text-muted small">No action</span>
+          {% endif %}
         </td>
       </tr>
       {% else %}
-      <tr><td colspan="8" class="text-center text-muted py-4">No pending renewal requests.</td></tr>
+      <tr><td colspan="10" class="text-center text-muted py-4">No renewal requests found for the selected month and status.</td></tr>
       {% endfor %}
     </tbody>
   </table>
