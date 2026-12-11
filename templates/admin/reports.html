@@ -140,6 +140,7 @@
       <div class="border rounded p-3 bg-light">
         <h6 class="mb-3">Update Pricing (Effective From Month)</h6>
         <form method="post" action="{{ url_for('admin.update_membership_report_pricing') }}" class="row g-2 align-items-end">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
           <input type="hidden" name="report_lab" value="{{ report_lab_filter }}">
           <input type="hidden" name="report_seat_type" value="{{ report_seat_filter }}">
           <div class="col-lg-2 col-md-3 col-sm-6">
